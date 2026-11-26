@@ -60,7 +60,7 @@ public sealed partial class EmitenteNFSe
     /// <summary>
     /// Inscrição Municipal do emitente.
     /// </summary>
-    [DFeElement(TipoCampo.StrNumber, "IM", Min = 1, Max = 15, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    [DFeElement(TipoCampo.Str, "IM", Min = 1, Max = 15, Ocorrencia = Ocorrencia.NaoObrigatoria)]
     public string? InscricaoMunicipal { get; set; }
 
     /// <summary>

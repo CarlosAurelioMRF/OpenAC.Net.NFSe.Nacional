@@ -1236,9 +1236,14 @@
   <xs:complexType name="TCEnderObraEvento">
     <xs:sequence>
       <xs:choice>
-        <xs:element minOccurs="1" name="CEP" type="TSCEP">
+        <xs:element name="CEP" type="TSCEP">
           <xs:annotation>
             <xs:documentation>Número do CEP</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="endNac" type="TCEnderNac">
+          <xs:annotation>
+            <xs:documentation>Grupo de informações específicas de endereço nacional</xs:documentation>
           </xs:annotation>
         </xs:element>
         <xs:element minOccurs="1" name="endExt" type="TCEnderExtSimples">
@@ -1523,6 +1528,11 @@
         </xs:annotation>
       </xs:element>
       <xs:choice minOccurs="1">
+        <xs:element minOccurs="0" name="nProcessoObra" type="TSNumProcessoObra">
+          <xs:annotation>
+            <xs:documentation>Arrumar isso aqui</xs:documentation>
+          </xs:annotation>
+        </xs:element>
         <xs:element name="cObra" type="TSCodObra">
           <xs:annotation>
             <xs:documentation>
@@ -2363,6 +2373,13 @@
         <xs:annotation>
           <xs:documentation>
             Inscrição imobiliária fiscal (código fornecido pela Prefeitura Municipal para a identificação da obra ou para fins de recolhimento do IPTU)
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="nProcessoObra" type="TSNumProcessoObra" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>
+            ARRUMAR DEPOIS
           </xs:documentation>
         </xs:annotation>
       </xs:element>

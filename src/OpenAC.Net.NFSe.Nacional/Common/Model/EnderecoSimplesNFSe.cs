@@ -41,18 +41,28 @@ public sealed partial class EnderecoSimplesNFSe
 {
     #region Properties
 
+    [DFeElement(TipoCampo.Str, "NIF", Min = 1, Max = 20, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public string? NIF { get; set; }
+
     /// <summary>
     /// Código de Endereçamento Postal (CEP).
     /// </summary>
-    [DFeElement(TipoCampo.Str, "CEP", Min = 8, Max = 8, Ocorrencia = Ocorrencia.Obrigatoria)]
-    public string CEP { get; set; } = string.Empty;
+    [DFeElement(TipoCampo.Str, "CEP", Min = 8, Max = 8, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public string? CEP { get; set; }
+
+    /// <summary>
+    /// Município do endereço.
+    /// </summary>
+    [DFeItem(typeof(MunicipioNacional), "endNac")]
+    [DFeItem(typeof(MunicipioExterior), "endExt")]
+    public IMunicipio? Municipio { get; set; }
 
     /// <summary>
     /// Endereço no exterior, caso aplicável.
     /// </summary>
     [DFeElement("endExt", Ocorrencia = Ocorrencia.NaoObrigatoria)]
     public EnderecoExterior? EnderecoExterior { get; set; }
-    
+
     /// <summary>
     /// Logradouro do endereço.
     /// </summary>
@@ -62,20 +72,20 @@ public sealed partial class EnderecoSimplesNFSe
     /// <summary>
     /// Número do endereço.
     /// </summary>
-    [DFeElement(TipoCampo.Str, "nro", Min = 1, Max = 60, Ocorrencia = Ocorrencia.Obrigatoria)]
-    public string Numero { get; set; } = string.Empty;
-    
+    [DFeElement(TipoCampo.Str, "nro", Min = 1, Max = 60, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public string Numero { get; set; }
+
     /// <summary>
     /// Complemento do endereço.
     /// </summary>
     [DFeElement(TipoCampo.Str, "xCpl", Min = 1, Max = 156, Ocorrencia = Ocorrencia.NaoObrigatoria)]
     public string? Complemento { get; set; }
-    
+
     /// <summary>
     /// Bairro do endereço.
     /// </summary>
-    [DFeElement(TipoCampo.Str, "xBairro", Min = 1, Max = 60, Ocorrencia = Ocorrencia.Obrigatoria)]
-    public string Bairro { get; set; } = string.Empty;
+    [DFeElement(TipoCampo.Str, "xBairro", Min = 1, Max = 60, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public string Bairro { get; set; }
 
     /// <summary>
     /// Código IBGE do município do endereço (7 dígitos).

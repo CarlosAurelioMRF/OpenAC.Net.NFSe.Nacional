@@ -50,7 +50,7 @@ public sealed partial class ObraNFSe
     /// </summary>
     [DFeElement(TipoCampo.Str, "cObra", Min = 1, Max = 30, Ocorrencia = Ocorrencia.NaoObrigatoria)]
     public string? CodObra { get; set; } = string.Empty;
-    
+
     /// <summary>
     /// C�digo CIB (Código do Imóvel na Prefeitura).
     /// </summary>

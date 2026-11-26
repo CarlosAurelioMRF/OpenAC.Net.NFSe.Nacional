@@ -50,7 +50,7 @@ public class TestEmissaoFiorilli
             {
                 Endereco = new EnderecoSimplesNFSe()
                 {
-                    CEP = "17250000",
+                    //CEP = "17250000",
                     Logradouro = "ESTRADA MUNICIPAL ENTRE BARIRI x ITAJU",
                     Numero = "s/n",
                     Bairro = "ESTRADA"

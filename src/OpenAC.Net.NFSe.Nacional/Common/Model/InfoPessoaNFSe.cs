@@ -79,7 +79,7 @@ public partial class InfoPessoaNFSe
     /// <summary>
     /// Inscrição municipal.
     /// </summary>
-    [DFeElement(TipoCampo.StrNumber, "IM", Min = 1, Max = 15, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 4)]
+    [DFeElement(TipoCampo.Str, "IM", Min = 1, Max = 15, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 4)]
     public string? InscricaoMunicipal { get; set; }
 
     /// <summary>
