@@ -103,14 +103,27 @@ public class NacionalWebservice : NFSeWebserviceBase
     /// Distribui os DF-e para contribuintes relacionados à NFS-e.
     /// </summary>
     /// <param name="nsu">Número NSU.</param>
+    /// <param name="cnpjCpf">CNPJ (14 dígitos) ou CPF (11 dígitos) a ser consultado. Enviado como cnpjConsulta ou cpfConsulta.</param>
     /// <returns>Resposta da consulta contendo os DF-e.</returns>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
-    public override async Task<NFSeResponse<RespostaConsultaDFe>> ConsultaNsuAsync(int nsu, CancellationToken cancellationToken = default)
+    public override async Task<NFSeResponse<RespostaConsultaDFe>> ConsultaNsuAsync(int nsu, string? cnpjCpf = null, CancellationToken cancellationToken = default)
     {
-        this.Log().Debug($"Webservice: [ConsultaNsu][Envio] - {nsu}");
+        this.Log().Debug($"Webservice: [ConsultaNsu][Envio] - {nsu} {cnpjCpf}");
 
         var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ConsultarNsu];
-        using var httpResponse = await SendAsync(null, HttpMethod.Get, $"{url}/DFe/{nsu}", cancellationToken: cancellationToken);
+        var query = "";
+        if (!string.IsNullOrWhiteSpace(cnpjCpf))
+        {
+            var documento = new string(cnpjCpf!.Where(char.IsDigit).ToArray());
+            query = documento.Length switch
+            {
+                14 => $"?cnpjConsulta={documento}",
+                11 => $"?cpfConsulta={documento}",
+                _ => throw new ArgumentException("Informe um CNPJ com 14 dígitos ou um CPF com 11 dígitos.", nameof(cnpjCpf))
+            };
+        }
+
+        using var httpResponse = await SendAsync(null, HttpMethod.Get, $"{url}/DFe/{nsu}{query}", cancellationToken: cancellationToken);
 
         var strResponse = await LerRespostaAsync(httpResponse, cancellationToken);
 
@@ -118,7 +131,7 @@ public class NacionalWebservice : NFSeWebserviceBase
 
         await GravarArquivoEmDiscoAsync(strResponse, $"ConsultaNsu-{nsu:000000}-resp.json", "", cancellationToken);
 
-        return NFSeResponse<RespostaConsultaDFe>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode);
+        return NFSeResponse<RespostaConsultaDFe>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode, httpResponse.StatusCode);
     }
 
     /// <summary>
@@ -140,7 +153,7 @@ public class NacionalWebservice : NFSeWebserviceBase
 
         await GravarArquivoEmDiscoAsync(strResponse, $"ConsultaChave-{chave}-resp.json", "", cancellationToken);
 
-        return NFSeResponse<RespostaConsultaDFe>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode);
+        return NFSeResponse<RespostaConsultaDFe>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode, httpResponse.StatusCode);
     }
 
     #endregion DFe
@@ -166,7 +179,7 @@ public class NacionalWebservice : NFSeWebserviceBase
 
         await GravarArquivoEmDiscoAsync(strResponse, $"ConsultaChaveDps-{id}-resp.json", "", cancellationToken);
 
-        return NFSeResponse<RespostaConsultaChaveDps>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode);
+        return NFSeResponse<RespostaConsultaChaveDps>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode, httpResponse.StatusCode);
     }
 
     /// <summary>
@@ -245,7 +258,7 @@ public class NacionalWebservice : NFSeWebserviceBase
             PropertyNameCaseInsensitive = true,
         };
 
-        var retorno = NFSeResponse<RespostaEnvioEvento>.Create(evento.Xml, strEnvio, strResponse, httpResponse.IsSuccessStatusCode, jsonOptions);
+        var retorno = NFSeResponse<RespostaEnvioEvento>.Create(evento.Xml, strEnvio, strResponse, httpResponse.IsSuccessStatusCode, httpResponse.StatusCode, jsonOptions);
 
         if (retorno is not { Sucesso: true, Resultado.XmlEvento: not null }) return retorno;
         
@@ -276,7 +289,7 @@ public class NacionalWebservice : NFSeWebserviceBase
 
         await GravarArquivoEmDiscoAsync(strResponse, $"ConsultaEvento-{chaveAcesso}{tipoEvento}{numSeqEvento}-resp.json", "", cancellationToken);
 
-        return NFSeResponse<RespostaConsultaEvento>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode);
+        return NFSeResponse<RespostaConsultaEvento>.Create("", "", strResponse, httpResponse.IsSuccessStatusCode, httpResponse.StatusCode);
     }
 
     #endregion Eventos
@@ -293,11 +306,11 @@ public class NacionalWebservice : NFSeWebserviceBase
     {
         if (Configuracao.Geral.AssinarXml)
         {
-            Console.WriteLine("Assinando DPS");
+            this.Log().Debug("Webservice: [Enviar] - Assinando DPS");
             dps.Assinar(Configuracao);
         }
         else
-            Console.WriteLine("SKIP assinatura DPS");
+            this.Log().Debug("Webservice: [Enviar] - Assinatura da DPS desativada (AssinarXml = false)");
 
         ValidarSchema(SchemaNFSe.DPS, dps.Xml, dps.Versao);
 
@@ -331,7 +344,7 @@ public class NacionalWebservice : NFSeWebserviceBase
 
         await GravarArquivoEmDiscoAsync(strResponse, $"Enviar-{prefixoNomeArquivoDps}-resp.json", documento, cancellationToken);
 
-        var retorno = NFSeResponse<RespostaEnvioDps>.Create(dps.Xml, strEnvio, strResponse, httpResponse.IsSuccessStatusCode);
+        var retorno = NFSeResponse<RespostaEnvioDps>.Create(dps.Xml, strEnvio, strResponse, httpResponse.IsSuccessStatusCode, httpResponse.StatusCode);
 
         if (retorno is not { Sucesso: true, Resultado.XmlNFSe: not null }) return retorno;
         
