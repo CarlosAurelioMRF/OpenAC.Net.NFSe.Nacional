@@ -4,6 +4,8 @@ using OpenAC.Net.DFe.Core.Http;
 using OpenAC.Net.DFe.Core.Storage;
 using OpenAC.Net.NFSe.Nacional.Storage;
 using OpenAC.Net.NFSe.Nacional.Common;
+using OpenAC.Net.NFSe.Nacional.Common.Model;
+using OpenAC.Net.NFSe.Nacional.Common.Types;
 using OpenAC.Net.NFSe.Nacional.Webservice;
 using OpenAC.Net.NFSe.Nacional.Webservice.Nacional;
 
@@ -85,6 +87,65 @@ public class TestDFeInfrastructure
     [Test]
     [Arguments(false)]
     [Arguments(true)]
+    public async Task Evento_ReenvioDoMesmoPedidoNaoFalhaPorArquivoExistente(bool padronizarNomes)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"openac-evento-reenvio-{Guid.NewGuid():N}");
+        try
+        {
+            var config = new ConfiguracaoNFSe();
+            var transport = new RecordingTransport();
+            config.HttpTransport = transport;
+            config.WebServices.Tentativas = 1;
+            config.WebServices.ValidarSchemas = false;
+            config.Geral.AssinarXml = false;
+            config.Arquivos.Salvar = true;
+            config.Arquivos.PadronizarNomes = padronizarNomes;
+            config.Arquivos.PathDps = root;
+            config.Arquivos.PathEnvio = Path.Combine(root, "Technical");
+
+            const string chave = "35253002242250933000187000000000000324057909658427";
+            var evento = new PedidoRegistroEvento
+            {
+                Versao = config.Geral.Versao,
+                Informacoes = new()
+                {
+                    Id = "PRE" + chave + TipoEventoCod.Cancelamento,
+                    ChNFSe = chave,
+                    CNPJAutor = "12345678000190",
+                    DhEvento = DateTime.Now,
+                    TipoAmbiente = DFe.Core.Common.DFeTipoAmbiente.Homologacao,
+                    Evento = new EventoCancelamento
+                    {
+                        CodMotivo = MotivoCancelamento.ErroEmissao,
+                        Motivo = "Dados inválidos"
+                    }
+                }
+            };
+
+            config.WebServices.Ambiente = DFe.Core.Common.DFeTipoAmbiente.Homologacao;
+            var ambiente = new NFSeEnvironment { Ambiente = DFe.Core.Common.DFeTipoAmbiente.Homologacao };
+            ambiente[TipoUrl.EnviarEvento] = "https://servico.test";
+            var serviceInfo = new NFSeServiceInfo();
+            serviceInfo.Ambientes.Add(ambiente);
+
+            // A primeira tentativa é rejeitada (400); a segunda precisa chegar ao webservice.
+            var provider = new TestProvider(config, serviceInfo);
+            await provider.EnviarEventoAsync(evento);
+            await provider.EnviarEventoAsync(evento);
+
+            await Assert.That(transport.Calls).IsEqualTo(2);
+            await Assert.That(Directory.GetFiles(root, "*_evento*.xml", SearchOption.AllDirectories)
+                .Length).IsEqualTo(2);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task Provider_UsaDecodificacaoCompartilhadaParaCharsetIncorretoOuAusente(bool latin1)
     {
         var config = new ConfiguracaoNFSe();
@@ -103,7 +164,8 @@ public class TestDFeInfrastructure
         await Assert.That(await provider.ReadText()).IsEqualTo("ação e emissão");
     }
 
-    private sealed class TestProvider(ConfiguracaoNFSe config) : NacionalWebservice(config, new NFSeServiceInfo())
+    private sealed class TestProvider(ConfiguracaoNFSe config, NFSeServiceInfo? serviceInfo = null)
+        : NacionalWebservice(config, serviceInfo ?? new NFSeServiceInfo())
     {
         protected override X509Certificate2? ObterCertificado() => null;
 

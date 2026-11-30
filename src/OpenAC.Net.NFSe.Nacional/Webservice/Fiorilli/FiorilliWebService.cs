@@ -315,7 +315,7 @@ public class FiorilliWebService : NFSeWebserviceBase
         ValidarSchema(SchemaNFSe.Evento, eventoAssinado, evento.Versao);
 
         await GravarDpsEmDiscoAsync(eventoAssinado, $"{evento.Informacoes.ChNFSe}{evento.Informacoes.Evento}_evento.xml",
-            documento, evento.Informacoes.DhEvento.DateTime, DFeArquivoExiste.LancarErro, cancellationToken);
+            documento, evento.Informacoes.DhEvento.DateTime, DFeArquivoExiste.AdicionarSufixo, cancellationToken);
 
         var corpo = $"<CancelarNFSeEnvio xmlns=\"{FiorilliSoap.NsFiorilli}\">" +
                     FiorilliSoap.Elemento("IM", inscricaoMunicipal) +

@@ -228,7 +228,7 @@ public class NacionalWebservice : NFSeWebserviceBase
             : $"{evento.Informacoes.ChNFSe}{evento.Informacoes.Evento}";
 
         await GravarDpsEmDiscoAsync(evento.Xml, $"{prefixoNomeArquivoDps}_evento.xml",
-                documento, evento.Informacoes.DhEvento.DateTime, DFeArquivoExiste.LancarErro, cancellationToken);
+                documento, evento.Informacoes.DhEvento.DateTime, DFeArquivoExiste.AdicionarSufixo, cancellationToken);
 
         var envio = new EventoEnvio
         {
@@ -270,7 +270,7 @@ public class NacionalWebservice : NFSeWebserviceBase
             .Descendants()
             .FirstOrDefault(x => x.Name.LocalName == "nSeqEvento")?.Value ?? "00";
 
-        await GravarNFSeEmDiscoAsync(retorno.Resultado.XmlEvento, $"{prefixoNomeArquivoEventoNfse}_evento_{nSeqEvento}.xml", documento, evento.Informacoes.DhEvento.DateTime, DFeArquivoExiste.LancarErro, cancellationToken);
+        await GravarNFSeEmDiscoAsync(retorno.Resultado.XmlEvento, $"{prefixoNomeArquivoEventoNfse}_evento_{nSeqEvento}.xml", documento, evento.Informacoes.DhEvento.DateTime, DFeArquivoExiste.AdicionarSufixo, cancellationToken);
 
         return retorno;
     }
