@@ -261,19 +261,19 @@ public class TestSchemaV101
     }
 
     [Test]
-    public async Task DpsProducao_AntesEAPartirDe01Dez2026_AlternaLayoutAutomaticamente()
+    public async Task DpsProducao_AntesEAPartirDe07Dez2026_AlternaLayoutAutomaticamente()
     {
-        // 1. Produção antes de 01/12/2026 -> Layout Produção (xDescServ antes de cNBS, sem finNFSe em infDPS, gIBSCBS em trib)
+        // 1. Produção antes de 07/12/2026 -> Layout Produção (xDescServ antes de cNBS, sem finNFSe em infDPS, gIBSCBS em trib)
         var dpsAntes = MontarDps();
         dpsAntes.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
-        dpsAntes.Informacoes.DhEmissao = new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.FromHours(-3));
+        dpsAntes.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.FromHours(-3));
         dpsAntes.Informacoes.Servico.Informacoes.CodNBS = "101010000";
         dpsAntes.Informacoes.Servico.Informacoes.CodInterno = "INT01";
         dpsAntes.Informacoes.IBSCBS = new RTCInfoIBSCBS
         {
             FinalidadeNFSe = RTCFinNFSe.Regular,
             IndicadorUsoFinal = RTCIndFinal.Nao,
-            CodigoIndicadorOperacao = "100001",
+            CodigoIndicadorOperacao = "100301",
             IndicadorDestinatario = RTCIndDest.ProprioTomador,
             Valores = new RTCInfoValoresIBSCBS
             {
@@ -295,17 +295,17 @@ public class TestSchemaV101
         var validoProducao = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xmlAntes), CaminhoSchemaDpsProducao, out var errosProd, out _);
         await Assert.That(validoProducao).IsTrue().Because(string.Join(" | ", errosProd));
 
-        // 2. Produção a partir de 01/12/2026 -> Layout unificado com Homologação (xDescServ no fim de cServ, finNFSe em infDPS, CST/cClassTrib direto em trib)
+        // 2. Produção a partir de 07/12/2026 -> Layout unificado com Homologação (xDescServ no fim de cServ, finNFSe em infDPS, CST/cClassTrib direto em trib)
         var dpsDepois = MontarDps();
         dpsDepois.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
-        dpsDepois.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.FromHours(-3));
+        dpsDepois.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 7, 0, 0, 0, TimeSpan.FromHours(-3));
         dpsDepois.Informacoes.Servico.Informacoes.CodNBS = "101010000";
         dpsDepois.Informacoes.Servico.Informacoes.CodInterno = "INT01";
         dpsDepois.Informacoes.IBSCBS = new RTCInfoIBSCBS
         {
             FinalidadeNFSe = RTCFinNFSe.Regular,
             IndicadorUsoFinal = RTCIndFinal.Nao,
-            CodigoIndicadorOperacao = "100001",
+            CodigoIndicadorOperacao = "100301",
             IndicadorDestinatario = RTCIndDest.ProprioTomador,
             Valores = new RTCInfoValoresIBSCBS
             {
@@ -335,7 +335,7 @@ public class TestSchemaV101
         dps.Informacoes.IBSCBS = new RTCInfoIBSCBS
         {
             IndicadorUsoFinal = RTCIndFinal.Nao,
-            CodigoIndicadorOperacao = "100001",
+            CodigoIndicadorOperacao = "020101",
             IndicadorDestinatario = RTCIndDest.ProprioTomador,
             Imovel = new RTCInfoImovel
             {
@@ -408,6 +408,247 @@ public class TestSchemaV101
         await Assert.That(lida.Informacoes.IBSCBS.BensMoveis[0].CodigoNCMBemMovel).IsEqualTo("84713012");
     }
 
+    [Test]
+    public async Task OperacaoCondominial_SerializaNaOrdemEValidaNoSchemaHomologacao()
+    {
+        var dps = MontarDpsCondominial();
+        dps.Informacoes.IBSCBS!.Condominios = new RTCInfoCondominios
+        {
+            DataVencimentoOriginal = new DateTime(2026, 12, 10),
+            Cobrancas = new()
+            {
+                new RTCCobrancaCondominio
+                {
+                    TipoCobranca = RTCTpCobranca.CondominioOrdinario,
+                    ValorCobranca = 100.25m,
+                    Detalhamentos = new()
+                    {
+                        new RTCDetalhamentoCobrancaCondominio
+                        {
+                            TipoDetalhamento = RTCTpDetCobranca.CondominioComumFixo,
+                            ValorDetalhamento = 100.25m
+                        }
+                    }
+                },
+                new RTCCobrancaCondominio
+                {
+                    TipoCobranca = RTCTpCobranca.OutraCobranca,
+                    DescricaoTipoCobranca = "Rateio extraordinário",
+                    ValorCobranca = 25.75m,
+                    Detalhamentos = new()
+                    {
+                        new RTCDetalhamentoCobrancaCondominio
+                        {
+                            TipoDetalhamento = RTCTpDetCobranca.Outro,
+                            DescricaoTipoDetalhamento = "Reparo na área comum",
+                            ValorDetalhamento = 25.75m
+                        }
+                    }
+                }
+            },
+            Descontos = new()
+            {
+                new RTCDescontoCondominio
+                {
+                    TipoDesconto = RTCTpDesconto.Incondicionado,
+                    ValorDesconto = 10.50m,
+                    DescricaoTipoDesconto = "Desconto no rateio"
+                }
+            }
+        };
+
+        var xml = XmlSemAssinatura(dps.GetXml());
+        var valido = XmlSchemaValidation.ValidarXml(xml, CaminhoSchemaDps, out var erros, out _);
+        await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
+
+        var documento = XElement.Parse(xml);
+        var grupo = documento.Descendants(documento.Name.Namespace + "condominios").Single();
+        await Assert.That(XNode.DeepEquals(grupo, XmlCondominios(documento.Name.Namespace))).IsTrue();
+
+        dps.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
+        await Assert.That(dps.GetXml()).DoesNotContain("<condominios>");
+    }
+
+    [Test]
+    public async Task OperacaoCondominial_LeCobrancasDetalhamentosEDescontosDoXml()
+    {
+        var documento = XElement.Parse(MontarDpsCondominial().GetXml());
+        var ns = documento.Name.Namespace;
+        documento.Descendants(ns + "IBSCBS").Single().Element(ns + "valores")!
+            .AddBeforeSelf(XmlCondominios(ns));
+
+        var grupo = Dps.Load(documento.ToString()).Informacoes.IBSCBS?.Condominios;
+        await Assert.That(grupo).IsNotNull();
+        await Assert.That(grupo!.DataVencimentoOriginal).IsEqualTo(new DateTime(2026, 12, 10));
+        await Assert.That(grupo.Cobrancas.Count).IsEqualTo(2);
+
+        var ordinaria = grupo.Cobrancas[0];
+        await Assert.That(ordinaria.TipoCobranca).IsEqualTo(RTCTpCobranca.CondominioOrdinario);
+        await Assert.That(ordinaria.ValorCobranca).IsEqualTo(100.25m);
+        await Assert.That(ordinaria.Detalhamentos.Single().TipoDetalhamento).IsEqualTo(RTCTpDetCobranca.CondominioComumFixo);
+        await Assert.That(ordinaria.Detalhamentos.Single().ValorDetalhamento).IsEqualTo(100.25m);
+
+        var outra = grupo.Cobrancas[1];
+        await Assert.That(outra.TipoCobranca).IsEqualTo(RTCTpCobranca.OutraCobranca);
+        await Assert.That(outra.DescricaoTipoCobranca).IsEqualTo("Rateio extraordinário");
+        await Assert.That(outra.ValorCobranca).IsEqualTo(25.75m);
+        var detalhe = outra.Detalhamentos.Single();
+        await Assert.That(detalhe.TipoDetalhamento).IsEqualTo(RTCTpDetCobranca.Outro);
+        await Assert.That(detalhe.DescricaoTipoDetalhamento).IsEqualTo("Reparo na área comum");
+        await Assert.That(detalhe.ValorDetalhamento).IsEqualTo(25.75m);
+
+        var desconto = grupo.Descontos.Single();
+        await Assert.That(desconto.TipoDesconto).IsEqualTo(RTCTpDesconto.Incondicionado);
+        await Assert.That(desconto.ValorDesconto).IsEqualTo(10.50m);
+        await Assert.That(desconto.DescricaoTipoDesconto).IsEqualTo("Desconto no rateio");
+    }
+
+    private static XElement XmlCondominios(XNamespace ns) => XElement.Parse($"""
+        <grupo xmlns="{ns}">
+          <condominios>
+            <dVencOrig>2026-12-10</dVencOrig>
+            <gCobranca>
+              <tpCobranca>01</tpCobranca>
+              <vCobranca>100.25</vCobranca>
+              <gDetCobranca>
+                <tpDetCobranca>003</tpDetCobranca>
+                <vDetCobranca>100.25</vDetCobranca>
+              </gDetCobranca>
+            </gCobranca>
+            <gCobranca>
+              <tpCobranca>99</tpCobranca>
+              <xTpCobranca>Rateio extraordinário</xTpCobranca>
+              <vCobranca>25.75</vCobranca>
+              <gDetCobranca>
+                <tpDetCobranca>999</tpDetCobranca>
+                <xTpDetCobranca>Reparo na área comum</xTpDetCobranca>
+                <vDetCobranca>25.75</vDetCobranca>
+              </gDetCobranca>
+            </gCobranca>
+            <gDesconto>
+              <tpDesconto>1</tpDesconto>
+              <vDesconto>10.50</vDesconto>
+              <xTpDesconto>Desconto no rateio</xTpDesconto>
+            </gDesconto>
+          </condominios>
+        </grupo>
+        """).Element(ns + "condominios")!;
+
+    private static Dps MontarDpsCondominial()
+    {
+        var dps = MontarDps();
+        dps.Informacoes.Servico.Informacoes.CodTributacaoNacional = "990501";
+        dps.Informacoes.Servico.Informacoes.Descricao = "Rateio condominial";
+        dps.Informacoes.Valores.ValoresServico.Valor = 126.00m;
+        dps.Informacoes.Valores.ValoresDesconto = new ValoresDesconto { ValorIncodicional = 10.50m };
+        dps.Informacoes.Valores.Tributos.Municipal.ISSQN = TributoISSQN.NaoIncidencia;
+        dps.Informacoes.IBSCBS = new RTCInfoIBSCBS
+        {
+            IndicadorDestinatario = RTCIndDest.ProprioTomador,
+            Valores = new RTCInfoValoresIBSCBS
+            {
+                Tributos = new RTCInfoTributosIBSCBS
+                {
+                    CodigoSituacaoTributaria = "001",
+                    CodigoClassificacaoTributaria = "000001"
+                }
+            }
+        };
+        dps.GerarId();
+        return dps;
+    }
+
+    [Test]
+    public async Task Release2_DpsSemIBSCBS_ValidaComIndDestNaRaiz()
+    {
+        var dps = MontarDps();
+        dps.Informacoes.DhEmissao = new DateTimeOffset(2026, 11, 24, 0, 0, 0, TimeSpan.FromHours(-3));
+        dps.GerarId();
+
+        var xml = XmlSemAssinatura(dps.GetXml());
+        var informacoes = XElement.Parse(xml).Elements().Single();
+        var campos = informacoes.Elements().Select(c => c.Name.LocalName).ToArray();
+        await Assert.That(campos[Array.IndexOf(campos, "toma") + 1]).IsEqualTo("indDest");
+        await Assert.That(xml).Contains("<indDest>0</indDest>");
+        var valido = XmlSchemaValidation.ValidarXml(xml, CaminhoSchemaDps, out var erros, out _);
+        await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
+    }
+
+    [Test]
+    public async Task Release2_ImportacaoDoTomador_ValidaELeComercioExterior()
+    {
+        var dps = MontarDps();
+        var inf = dps.Informacoes;
+        inf.DhEmissao = new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.FromHours(-3));
+        inf.TipoEmitente = EmitenteDps.Tomador;
+        inf.MotivoEmissao = MotivoEmissaoTomadoIntermediario.ImportacaoServico;
+        inf.Prestador.CNPJ = null;
+        inf.Prestador.Nif = "FORNECEDOR01";
+        inf.Servico.ServicoExterior = new ServicoExterior
+        {
+            Modo = ModoPrestacao.ConsumoBrasilExterior,
+            CodMoeda = 840,
+            ValorServico = 10m,
+            NumeroDeclaracaoImportacao = "123",
+            NumeroDuimp = "26BR00012345678",
+            NumeroFatura = "0012",
+            ValorFatura = 100m,
+            NumeroContratoCambio = "0123"
+        };
+        inf.Valores.ValoresAjusteBC = new ValoresAjusteBC
+        {
+            ValorAjusteBCIBSCBSComercioExterior = -0.25m
+        };
+        dps.GerarId();
+        var xml = XmlSemAssinatura(dps.GetXml());
+
+        await Assert.That(inf.Id.Substring(11, 14)).IsEqualTo(CnpjAlfanumericoTomador);
+        await Assert.That(xml).Contains("<cMotivoEmisTI>1</cMotivoEmisTI>");
+        await Assert.That(xml).Contains("<mdPrestacao>5</mdPrestacao>");
+        await Assert.That(xml).DoesNotContain("<vServMoeda>");
+        await Assert.That(xml).DoesNotContain("<nDI>");
+        var valido = XmlSchemaValidation.ValidarXml(xml, CaminhoSchemaDps, out var erros, out _);
+        await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
+
+        var recarregada = Dps.Load(xml).Informacoes;
+        await Assert.That(recarregada.Servico.ServicoExterior!.NumeroDuimp).IsEqualTo("26BR00012345678");
+        await Assert.That(recarregada.Servico.ServicoExterior.NumeroFatura).IsEqualTo("0012");
+        await Assert.That(recarregada.Valores.ValoresAjusteBC!.ValorAjusteBCIBSCBSComercioExterior).IsEqualTo(-0.25m);
+    }
+
+    [Test]
+    public async Task Release2_GerarId_UsaCpfDoIntermediario()
+    {
+        var dps = MontarDps();
+        dps.Informacoes.TipoEmitente = EmitenteDps.Intermediário;
+        dps.Informacoes.Intermediario = new InfoPessoaNFSe { CPF = "12345678909" };
+        dps.GerarId();
+
+        await Assert.That(dps.Informacoes.Id.Substring(10, 15)).IsEqualTo("100012345678909");
+    }
+
+    [Test]
+    public async Task Release2_Evento_EscreveMunicipioEValidaContraXsd()
+    {
+        var dps = MontarDps();
+        dps.Informacoes.DhEmissao = new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.FromHours(-3));
+        dps.Informacoes.Servico.Informacoes.CodTributacaoNacional = "171001";
+        dps.Informacoes.Servico.Evento = new EventoServicoNFSe
+        {
+            Descricao = "Evento de teste",
+            CodigoMunicipio = "3304557",
+            IdEvento = "EVENTO001",
+            DataInicio = new DateTime(2026, 11, 24),
+            DataFim = new DateTime(2026, 11, 25)
+        };
+        dps.GerarId();
+        var xml = XmlSemAssinatura(dps.GetXml());
+
+        var valido = XmlSchemaValidation.ValidarXml(xml, CaminhoSchemaDps, out var erros, out _);
+        await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
+        await Assert.That(Dps.Load(xml).Informacoes.Servico.Evento!.CodigoMunicipio).IsEqualTo("3304557");
+    }
+
     /// <summary>
     /// Monta uma DPS v1.01 mínima e completa o suficiente para passar no schema.
     /// </summary>
@@ -425,11 +666,11 @@ public class TestSchemaV101
         Informacoes = new InfDps
         {
             TipoAmbiente = DFeTipoAmbiente.Homologacao,
-            DhEmissao = DateTime.Now,
+            DhEmissao = new DateTimeOffset(2026, 11, 23, 12, 0, 0, TimeSpan.FromHours(-3)),
             LocalidadeEmitente = CodMunicipio,
             Serie = "13",
             NumeroDps = "7",
-            Competencia = DateTime.Now,
+            Competencia = new DateTime(2026, 11, 23),
             TipoEmitente = EmitenteDps.Prestador,
             Prestador = new PrestadorDps
             {

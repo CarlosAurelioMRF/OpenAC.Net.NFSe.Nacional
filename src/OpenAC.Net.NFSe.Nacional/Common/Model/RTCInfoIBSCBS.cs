@@ -57,7 +57,7 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     internal bool FinalidadeNFSeInformada { get; private set; }
 
     /// <summary>
-    /// Indicador da finalidade da emissão de NFS-e (finNFSe - layout anterior a 01/12/2026 em Produção).
+    /// Indicador da finalidade da emissão de NFS-e (finNFSe - layout anterior a 07/12/2026 em Produção).
     /// TSRTCFinNFSe.
     /// </summary>
     [DFeElement(TipoCampo.Enum, "finNFSe", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 1)]
@@ -110,13 +110,21 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     /// TSRTCIndDest.
     /// </summary>
     [DFeElement(TipoCampo.Enum, "indDest", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 7)]
-    public RTCIndDest IndicadorDestinatario { get; set; }
+    public RTCIndDest IndicadorDestinatario
+    {
+        get => Parent?.IndicadorDestinatarioRaiz ?? field;
+        set => field = value;
+    }
 
     /// <summary>
     /// Grupo de informações relativas ao Destinatário (dest).
     /// </summary>
     [DFeElement("dest", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 8)]
-    public RTCInfoDest? Destinatario { get; set; }
+    public RTCInfoDest? Destinatario
+    {
+        get => Parent?.DestinatarioRaiz ?? field;
+        set => field = value;
+    }
 
     /// <summary>
     /// Grupo de informações de operações relacionadas a bens imóveis, exceto obras (imovel).
@@ -141,9 +149,15 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     public List<RTCInfoBensMoveis> BensMoveis { get; set; } = new();
 
     /// <summary>
+    /// Dados das operações condominiais do código de tributação nacional 99.05.01.
+    /// </summary>
+    [DFeElement("condominios", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 11)]
+    public RTCInfoCondominios? Condominios { get; set; }
+
+    /// <summary>
     /// Grupo de informações relativas aos valores do serviço prestado para IBS e CBS (valores).
     /// </summary>
-    [DFeElement("valores", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 11)]
+    [DFeElement("valores", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 12)]
     public RTCInfoValoresIBSCBS Valores
     {
         get => valores;
@@ -165,7 +179,13 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
             valores.Parent = Parent;
     }
 
+    internal bool ShouldSerializeIndicadorDestinatario() => !(Parent?.UsarLayoutRelease2 ?? false);
+
+    internal bool ShouldSerializeDestinatario() => !(Parent?.UsarLayoutRelease2 ?? false);
+
     internal bool ShouldSerializeFinalidadeNFSe() => !(Parent?.UsarLayoutNovo101 ?? true);
+
+    internal bool ShouldSerializeCondominios() => Parent?.UsarLayoutRelease2 ?? true;
 
     /// <summary>
     /// Indica se a lista de bens móveis deve ser serializada.
