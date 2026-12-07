@@ -46,9 +46,11 @@ public sealed partial class InfDps : DFeParentItem<InfDps, Dps>
     #region Constants
 
     /// <summary>
-    /// Data em que o layout 1.01 de Produção passa a ser idêntico ao de Homologação (07/12/2026).
+    /// Data a partir da qual a DPS de Produção usa o leiaute dos Releases 1 e 2 da NT 009 (07/12/2026 pelo
+    /// cronograma). Configurável porque a Sefin Nacional pode implantar os releases em outra data: quem usa a
+    /// biblioteca ajusta o valor na inicialização, sem novo build.
     /// </summary>
-    public static readonly DateTime DataUnificacaoLayout101 = new(2026, 12, 7);
+    public static DateTime DataUnificacaoLayout101 { get; set; } = new(2026, 12, 7);
 
     #endregion Constants
 
@@ -86,6 +88,15 @@ public sealed partial class InfDps : DFeParentItem<InfDps, Dps>
         (Parent?.Versao ?? VersaoNFSe.Ve100) == VersaoNFSe.Ve101 &&
         (TipoAmbiente == DFeTipoAmbiente.Homologacao ||
          DataEmissaoLayout >= DataUnificacaoLayout101);
+
+    /// <summary>
+    /// Indica se o finNFSe vai na raiz do infDPS (NT 009, item 2.2 - notas de ajuste). O item não entrou nos
+    /// Releases 1 a 4: em Produção o campo continua no grupo IBSCBS; só a Homologação usa a raiz.
+    /// </summary>
+    [DFeIgnore]
+    internal bool UsarFinalidadeNFSeInfDps =>
+        (Parent?.Versao ?? VersaoNFSe.Ve100) == VersaoNFSe.Ve101 &&
+        TipoAmbiente == DFeTipoAmbiente.Homologacao;
 
     [DFeIgnore]
     internal bool UsarLayoutRelease2 => !UsarLayoutMunicipal && UsarLayoutNovo101;
@@ -296,7 +307,7 @@ public sealed partial class InfDps : DFeParentItem<InfDps, Dps>
         _ => Prestador
     };
 
-    internal bool ShouldSerializeFinalidadeNFSe() => UsarLayoutNovo101;
+    internal bool ShouldSerializeFinalidadeNFSe() => UsarFinalidadeNFSeInfDps;
 
     internal bool ShouldSerializeIndicadorDestinatarioXml() => UsarLayoutRelease2;
 

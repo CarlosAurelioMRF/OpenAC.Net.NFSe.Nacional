@@ -57,7 +57,7 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     internal bool FinalidadeNFSeInformada { get; private set; }
 
     /// <summary>
-    /// Indicador da finalidade da emissão de NFS-e (finNFSe - layout anterior a 07/12/2026 em Produção).
+    /// Indicador da finalidade da emissão de NFS-e (finNFSe - em Produção, enquanto o item 2.2 da NT 009 não for implantado).
     /// TSRTCFinNFSe.
     /// </summary>
     [DFeElement(TipoCampo.Enum, "finNFSe", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 1)]
@@ -183,7 +183,7 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
 
     internal bool ShouldSerializeDestinatario() => !(Parent?.UsarLayoutRelease2 ?? false);
 
-    internal bool ShouldSerializeFinalidadeNFSe() => !(Parent?.UsarLayoutNovo101 ?? true);
+    internal bool ShouldSerializeFinalidadeNFSe() => !(Parent?.UsarFinalidadeNFSeInfDps ?? true);
 
     internal bool ShouldSerializeCondominios() => Parent?.UsarLayoutRelease2 ?? true;
 

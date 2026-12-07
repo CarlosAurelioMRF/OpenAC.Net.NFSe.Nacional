@@ -36,6 +36,9 @@ public class TestSchemaV101
     private static string CaminhoSchemaDpsProducao =>
         Path.Combine(AppContext.BaseDirectory, "Schemas", VersaoNFSe.Ve101.GetDFeValue(), "Producao", "DPS_v1.01.xsd");
 
+    private static string CaminhoSchemaDpsProducaoRelease2 =>
+        Path.Combine(AppContext.BaseDirectory, "Schemas", VersaoNFSe.Ve101.GetDFeValue(), "ProducaoRelease2", "DPS_v1.01.xsd");
+
     [Test]
     public async Task DpsComCnpjAlfanumerico_PreservaLetrasNoXml()
     {
@@ -295,7 +298,8 @@ public class TestSchemaV101
         var validoProducao = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xmlAntes), CaminhoSchemaDpsProducao, out var errosProd, out _);
         await Assert.That(validoProducao).IsTrue().Because(string.Join(" | ", errosProd));
 
-        // 2. Produção a partir de 07/12/2026 -> Layout unificado com Homologação (xDescServ no fim de cServ, finNFSe em infDPS, CST/cClassTrib direto em trib)
+        // 2. Produção a partir de 07/12/2026 -> Releases 1 e 2 (xDescServ no fim de cServ, CST/cClassTrib direto em trib, indDest na raiz).
+        //    finNFSe continua em IBSCBS: o item 2.2 da NT 009 (finNFSe no infDPS) não entrou em produção.
         var dpsDepois = MontarDps();
         dpsDepois.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
         dpsDepois.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 7, 0, 0, 0, TimeSpan.FromHours(-3));
@@ -324,8 +328,13 @@ public class TestSchemaV101
         await Assert.That(ordemDepois).IsEqualTo("cTribNac,cTribMun,cNBS,cIntContrib,xDescServ");
         await Assert.That(xmlDepois).DoesNotContain("<gIBSCBS>");
 
-        var validoHomolog = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xmlDepois), CaminhoSchemaDps, out var errosHomolog, out _);
-        await Assert.That(validoHomolog).IsTrue().Because(string.Join(" | ", errosHomolog));
+        var infDpsDepois = XElement.Parse(xmlDepois).Descendants().Single(e => e.Name.LocalName == "infDPS");
+        await Assert.That(infDpsDepois.Elements().Any(e => e.Name.LocalName == "finNFSe")).IsFalse();
+        var ibscbsDepois = infDpsDepois.Elements().Single(e => e.Name.LocalName == "IBSCBS");
+        await Assert.That(ibscbsDepois.Elements().First().Name.LocalName).IsEqualTo("finNFSe");
+
+        var validoProducaoRelease2 = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xmlDepois), CaminhoSchemaDpsProducaoRelease2, out var errosRelease2, out _);
+        await Assert.That(validoProducaoRelease2).IsTrue().Because(string.Join(" | ", errosRelease2));
     }
 
     [Test]

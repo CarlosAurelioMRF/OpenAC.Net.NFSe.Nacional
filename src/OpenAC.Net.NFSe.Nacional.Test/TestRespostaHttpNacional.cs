@@ -125,7 +125,7 @@ public class TestRespostaHttpNacional
         await Assert.That(async () => { await provedor.EnviarAsync(dps); })
             .Throws<XmlSchemaValidationException>();
 
-        configuracao.Arquivos.PathSchemas = Path.Combine(schemas, release2 ? "Homologacao" : "Producao");
+        configuracao.Arquivos.PathSchemas = Path.Combine(schemas, release2 ? "ProducaoRelease2" : "Producao");
         var resposta = await provedor.EnviarAsync(dps);
 
         await Assert.That(resposta.Sucesso).IsTrue();
