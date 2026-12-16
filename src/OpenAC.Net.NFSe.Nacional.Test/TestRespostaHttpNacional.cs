@@ -109,28 +109,32 @@ public class TestRespostaHttpNacional
     }
 
     [Test]
-    [Arguments(6, false)]
-    [Arguments(7, true)]
-    public async Task EnviarDps_EmProducao_ValidaComSchemaDoCaminhoConfigurado(int dia, bool release2)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task EnviarDps_EmProducao_ValidaComSchemaEEndpointDaVersao(bool versao102)
     {
         var (provedor, transporte, configuracao) = CriarProvedor(HttpStatusCode.Created, "{}");
         configuracao.WebServices.Ambiente = DFeTipoAmbiente.Producao;
         var dps = MontarDps();
+        if (versao102) dps.Versao = VersaoNFSe.Ve102;
         dps.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
-        dps.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, dia, 12, 0, 0, TimeSpan.FromHours(-3));
+        dps.Informacoes.DhEmissao = new DateTimeOffset(2027, 1, 4, 12, 0, 0, TimeSpan.FromHours(-3));
         dps.Informacoes.Competencia = dps.Informacoes.DhEmissao.Date;
 
-        var schemas = Path.Combine(AppContext.BaseDirectory, "Schemas", "1.01");
-        configuracao.Arquivos.PathSchemas = Path.Combine(schemas, release2 ? "Producao" : "Homologacao");
+        var schemas101 = Path.Combine(AppContext.BaseDirectory, "Schemas", "1.01");
+        var schemas102 = Path.Combine(AppContext.BaseDirectory, "Schemas", "1.02");
+        configuracao.Arquivos.PathSchemas = versao102 ? Path.Combine(schemas101, "Producao") : schemas102;
         await Assert.That(async () => { await provedor.EnviarAsync(dps); })
-            .Throws<XmlSchemaValidationException>();
+            .Throws<XmlSchemaException>();
 
-        configuracao.Arquivos.PathSchemas = Path.Combine(schemas, release2 ? "ProducaoRelease2" : "Producao");
+        configuracao.Arquivos.PathSchemas = versao102 ? schemas102 : Path.Combine(schemas101, "Producao");
         var resposta = await provedor.EnviarAsync(dps);
 
         await Assert.That(resposta.Sucesso).IsTrue();
-        await Assert.That(dps.Xml.Contains("<indDest>0</indDest>", StringComparison.Ordinal)).IsEqualTo(release2);
-        await Assert.That(transporte.UltimaUrl).IsEqualTo("https://sefin.nfse.test/SefinNacional/nfse");
+        await Assert.That(dps.Xml.Contains("<indDest>0</indDest>", StringComparison.Ordinal)).IsEqualTo(versao102);
+        await Assert.That(transporte.UltimaUrl).IsEqualTo(versao102
+            ? "https://sefin.nfse.test/v2/nfse"
+            : "https://sefin.nfse.test/SefinNacional/nfse");
     }
 
     [Test]

@@ -34,11 +34,11 @@ public sealed partial class RTCDescontoCondominio
     [DFeElement(TipoCampo.Enum, "tpDesconto", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 1)]
     public RTCTpDesconto TipoDesconto { get; set; }
 
-    /// <summary>Valor do desconto em reais.</summary>
-    [DFeElement(TipoCampo.De2, "vDesconto", Min = 4, Max = 18, Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 2)]
-    public decimal ValorDesconto { get; set; }
-
     /// <summary>Descrição do tipo de desconto aplicado pelo condomínio.</summary>
-    [DFeElement(TipoCampo.Str, "xTpDesconto", Min = 1, Max = 150, Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 3)]
+    [DFeElement(TipoCampo.Str, "xTpDesconto", Min = 1, Max = 150, Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 2)]
     public string DescricaoTipoDesconto { get; set; } = string.Empty;
+
+    /// <summary>Valor do desconto em reais.</summary>
+    [DFeElement(TipoCampo.De2, "vDesconto", Min = 4, Max = 18, Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 3)]
+    public decimal ValorDesconto { get; set; }
 }

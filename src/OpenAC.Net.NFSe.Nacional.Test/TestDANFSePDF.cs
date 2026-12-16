@@ -171,10 +171,10 @@ public class TestDANFSePDF
         var pdfAntigo = OpenDANFSeNacional.GerarPDF(notaAntigaRecarregada);
         await Assert.That(Encoding.ASCII.GetString(pdfAntigo, 0, 4)).IsEqualTo("%PDF");
 
-        // 2. Nota no layout novo 1.01 (Homologação ou Produção a partir de 07/12/2026: vCalcAjusteBCISSQN, vCalcAjusteBCIBSCBS, finNFSe em infDPS, CST direto em trib)
+        // 2. Nota no leiaute da NT 009 (versão 1.02: vCalcAjusteBCISSQN, vCalcAjusteBCIBSCBS, finNFSe em infDPS, CST direto em trib)
         var notaNova = CriarNotaExemplo();
-        notaNova.Versao = "1.01";
-        notaNova.Informacoes.Dps.Versao = VersaoNFSe.Ve101;
+        notaNova.Versao = "1.02";
+        notaNova.Informacoes.Dps.Versao = VersaoNFSe.Ve102;
         notaNova.Informacoes.Dps.Informacoes.TipoAmbiente = OpenAC.Net.DFe.Core.Common.DFeTipoAmbiente.Producao;
         notaNova.Informacoes.Dps.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 7, 10, 0, 0, TimeSpan.FromHours(-3));
         notaNova.Informacoes.Valores.ValorCalcAjusteBCISSQN = 50.00m;

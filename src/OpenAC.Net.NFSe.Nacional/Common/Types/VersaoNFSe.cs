@@ -47,5 +47,10 @@ public enum VersaoNFSe
     /// Versão 1.01 do padrão NFSe.
     /// </summary>
     [DFeEnum("1.01")]
-    Ve101
+    Ve101,
+    /// <summary>
+    /// Versão 1.02 do padrão NFSe (NT 009). Na Sefin Nacional e no ADN usa os endpoints <c>/v2</c>.
+    /// </summary>
+    [DFeEnum("1.02")]
+    Ve102
 }

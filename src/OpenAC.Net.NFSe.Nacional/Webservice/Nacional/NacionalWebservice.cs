@@ -75,6 +75,15 @@ public class NacionalWebservice : NFSeWebserviceBase
 
     #region Methods
 
+    /// <summary>
+    /// Retorna o endereço do serviço para a versão do leiaute. A versão 1.02 (NT 009) roda em endpoints próprios
+    /// da Sefin Nacional e do ADN (<c>/v2</c>), em paralelo aos da versão 1.01.
+    /// </summary>
+    /// <param name="tipo">Tipo do serviço.</param>
+    /// <param name="versao">Versão do leiaute; quando nula usa <see cref="NFSeGeralConfig.Versao"/>.</param>
+    protected string ObterUrl(TipoUrl tipo, VersaoNFSe? versao = null) =>
+        NacionalEnderecos.ParaVersao(ServiceInfo[Configuracao.WebServices.Ambiente][tipo], versao ?? Configuracao.Geral.Versao);
+
     #region DANFSe
 
     /// <summary>
@@ -87,7 +96,7 @@ public class NacionalWebservice : NFSeWebserviceBase
     {
         this.Log().Debug($"Webservice: [DANFSe][Envio] - {chave}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.DownloadDanfse];
+        var url = ObterUrl(TipoUrl.DownloadDanfse);
         using var httpResponse = await SendAsync(null, HttpMethod.Get, $"{url}/danfse/{chave}", cancellationToken: cancellationToken);
 
         this.Log().Debug($"Webservice: [DANFSe][Resposta] - {httpResponse.StatusCode}");
@@ -106,7 +115,7 @@ public class NacionalWebservice : NFSeWebserviceBase
         var data = competencia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         this.Log().Debug($"Webservice: [ConsultaServicosMunicipais][Envio] - {municipio} {data}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ParametrosMunicipais];
+        var url = ObterUrl(TipoUrl.ParametrosMunicipais);
         if (string.IsNullOrWhiteSpace(url))
             throw OperacaoNaoSuportada(nameof(ConsultarServicosMunicipaisAsync));
 
@@ -134,7 +143,7 @@ public class NacionalWebservice : NFSeWebserviceBase
     {
         this.Log().Debug($"Webservice: [ConsultaNsu][Envio] - {nsu} {cnpjCpf}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ConsultarNsu];
+        var url = ObterUrl(TipoUrl.ConsultarNsu);
         var query = "";
         if (!string.IsNullOrWhiteSpace(cnpjCpf))
         {
@@ -168,7 +177,7 @@ public class NacionalWebservice : NFSeWebserviceBase
     {
         this.Log().Debug($"Webservice: [ConsultaChave][Envio] - {chave}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ConsultarChave];
+        var url = ObterUrl(TipoUrl.ConsultarChave);
         using var httpResponse = await SendAsync(null, HttpMethod.Get, $"{url}/NFSe/{chave}/Eventos", cancellationToken: cancellationToken);
 
         var strResponse = await LerRespostaAsync(httpResponse, cancellationToken);
@@ -194,7 +203,7 @@ public class NacionalWebservice : NFSeWebserviceBase
     {
         this.Log().Debug($"Webservice: [ConsultaChaveDps][Envio] - {id}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ConsultarChaveDps];
+        var url = ObterUrl(TipoUrl.ConsultarChaveDps);
         using var httpResponse = await SendAsync(null, HttpMethod.Get, $"{url}/dps/{id}", cancellationToken: cancellationToken);
 
         var strResponse = await LerRespostaAsync(httpResponse, cancellationToken);
@@ -216,7 +225,7 @@ public class NacionalWebservice : NFSeWebserviceBase
     {
         this.Log().Debug($"Webservice: [ConsultaExisteDps][Envio] - {id}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ConsultaExisteDps];
+        var url = ObterUrl(TipoUrl.ConsultaExisteDps);
         using var httpResponse = await SendAsync(null, HttpMethod.Head, $"{url}/dps/{id}", cancellationToken: cancellationToken);
 
         var strResponse = await LerRespostaAsync(httpResponse, cancellationToken);
@@ -267,7 +276,7 @@ public class NacionalWebservice : NFSeWebserviceBase
         await GravarArquivoEmDiscoAsync(strEnvio, $"Evento-{prefixoNomeArquivoDps}-env.json",
             documento, cancellationToken);
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.EnviarEvento];
+        var url = ObterUrl(TipoUrl.EnviarEvento, evento.Versao);
         using var httpResponse = await SendAsync(content, HttpMethod.Post, $"{url}/nfse/{evento.Informacoes.ChNFSe}/eventos", cancellationToken: cancellationToken);
 
         var strResponse = await LerRespostaAsync(httpResponse, cancellationToken);
@@ -304,7 +313,7 @@ public class NacionalWebservice : NFSeWebserviceBase
     {
         this.Log().Debug($"Webservice: [ConsultaEvento][Envio] - {chaveAcesso}, {tipoEvento}, {numSeqEvento}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ConsultarEvento];
+        var url = ObterUrl(TipoUrl.ConsultarEvento);
         var httpResponse = await SendAsync(null, HttpMethod.Get, $"{url}/nfse/{chaveAcesso}/eventos/{tipoEvento}/{numSeqEvento}", cancellationToken: cancellationToken);
 
         var strResponse = await LerRespostaAsync(httpResponse, cancellationToken);
@@ -360,7 +369,7 @@ public class NacionalWebservice : NFSeWebserviceBase
 
         await GravarArquivoEmDiscoAsync(strEnvio, $"Enviar-{prefixoNomeArquivoDps}-env.json", documento, cancellationToken);
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.Enviar];
+        var url = ObterUrl(TipoUrl.Enviar, dps.Versao);
         using var httpResponse = await SendAsync(content, HttpMethod.Post, $"{url}/nfse", cancellationToken: cancellationToken);
 
         var strResponse = await LerRespostaAsync(httpResponse, cancellationToken);

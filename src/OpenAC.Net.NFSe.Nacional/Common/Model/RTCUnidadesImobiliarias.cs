@@ -66,7 +66,7 @@ public sealed partial class RTCUnidadesImobiliarias
     /// Grupo de informações relativas a valores de ajuste (dedução/redução) da Base de Cálculo do IBS e da CBS
     /// referentes às operações de locação, cessão onerosa ou arrendamento de bens imóveis (gAjusteBCLocImoveis).
     /// </summary>
-    [DFeCollection("gAjusteBCLocImoveis", MinSize = 0, MaxSize = 1000, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 3)]
+    [DFeCollection("gAjusteBCLocImoveis", MinSize = 0, MaxSize = 10, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 3)]
     public List<RTCValoresBCImoveis> AjustesBCLocImoveis { get; set; } = new();
 
     /// <summary>

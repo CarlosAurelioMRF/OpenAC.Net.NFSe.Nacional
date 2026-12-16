@@ -73,9 +73,9 @@ public sealed partial class ValoresDps : DFeParentItem<ValoresDps, InfDps>
     }
 
     /// <summary>
-    /// Tributos incidentes na operação.
+    /// Tributos incidentes na operação. Opcional a partir do leiaute 1.02; obrigatório na 1.01.
     /// </summary>
-    [DFeElement("trib", Ocorrencia = Ocorrencia.Obrigatoria)]
+    [DFeElement("trib", Ocorrencia = Ocorrencia.NaoObrigatoria)]
     public TributosNFSe Tributos { get; set; } = new();
 
     /// <inheritdoc />

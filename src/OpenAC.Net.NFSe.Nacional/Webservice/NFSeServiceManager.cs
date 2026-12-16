@@ -43,49 +43,56 @@ public sealed partial class NFSeServiceManager
                 NFSeProvider.Nacional, new Dictionary<VersaoNFSe, Type>
                 {
                     { VersaoNFSe.Ve100, typeof(NacionalWebservice) },
-                    { VersaoNFSe.Ve101, typeof(NacionalWebservice) }
+                    { VersaoNFSe.Ve101, typeof(NacionalWebservice) },
+                    { VersaoNFSe.Ve102, typeof(NacionalWebservice) }
                 }
             },
             {
                 NFSeProvider.SimplISS, new Dictionary<VersaoNFSe, Type>
                 {
                     { VersaoNFSe.Ve100, typeof(SimplISS.SimplISSWebService) },
-                    { VersaoNFSe.Ve101, typeof(SimplISS.SimplISSWebService) }
+                    { VersaoNFSe.Ve101, typeof(SimplISS.SimplISSWebService) },
+                    { VersaoNFSe.Ve102, typeof(SimplISS.SimplISSWebService) }
                 }
             },
             {
                 NFSeProvider.Tiplan, new Dictionary<VersaoNFSe, Type>
                 {
                     { VersaoNFSe.Ve100, typeof(Tiplan.TiplanWebService) },
-                    { VersaoNFSe.Ve101, typeof(Tiplan.TiplanWebService) }
+                    { VersaoNFSe.Ve101, typeof(Tiplan.TiplanWebService) },
+                    { VersaoNFSe.Ve102, typeof(Tiplan.TiplanWebService) }
                 }
             },
             {
                 NFSeProvider.Fiorilli, new Dictionary<VersaoNFSe, Type>
                 {
                     { VersaoNFSe.Ve100, typeof(Fiorilli.FiorilliWebService) },
-                    { VersaoNFSe.Ve101, typeof(Fiorilli.FiorilliWebService) }
+                    { VersaoNFSe.Ve101, typeof(Fiorilli.FiorilliWebService) },
+                    { VersaoNFSe.Ve102, typeof(Fiorilli.FiorilliWebService) }
                 }
             },
             {
                 NFSeProvider.ISSNet, new Dictionary<VersaoNFSe, Type>
                 {
                     { VersaoNFSe.Ve100, typeof(ISSNet.ISSNetWebService) },
-                    { VersaoNFSe.Ve101, typeof(ISSNet.ISSNetWebService) }
+                    { VersaoNFSe.Ve101, typeof(ISSNet.ISSNetWebService) },
+                    { VersaoNFSe.Ve102, typeof(ISSNet.ISSNetWebService) }
                 }
             },
             {
                 NFSeProvider.GovBR, new Dictionary<VersaoNFSe, Type>
                 {
                     { VersaoNFSe.Ve100, typeof(GovBR.GovBRWebService) },
-                    { VersaoNFSe.Ve101, typeof(GovBR.GovBRWebService) }
+                    { VersaoNFSe.Ve101, typeof(GovBR.GovBRWebService) },
+                    { VersaoNFSe.Ve102, typeof(GovBR.GovBRWebService) }
                 }
             },
             {
                 NFSeProvider.SilTecnologia, new Dictionary<VersaoNFSe, Type>
                 {
                     { VersaoNFSe.Ve100, typeof(SilTecnologia.SilTecnologiaWebService) },
-                    { VersaoNFSe.Ve101, typeof(SilTecnologia.SilTecnologiaWebService) }
+                    { VersaoNFSe.Ve101, typeof(SilTecnologia.SilTecnologiaWebService) },
+                    { VersaoNFSe.Ve102, typeof(SilTecnologia.SilTecnologiaWebService) }
                 }
             }
         };

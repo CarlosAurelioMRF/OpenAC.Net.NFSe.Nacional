@@ -834,7 +834,9 @@ internal sealed class DANFSeNacionalReport
     {
         var id = nota.Informacoes.Id;
         if (string.IsNullOrWhiteSpace(id)) return string.Empty;
-        return Regex.Replace(id, "[^0-9]", "");
+        // A chave admite letras (CNPJ alfanumérico e, no leiaute 1.02, o código de 4 posições): só sai o prefixo "NFS".
+        var chave = id.StartsWith("NFS", StringComparison.Ordinal) ? id.Substring(3) : id;
+        return Regex.Replace(chave, "[^0-9A-Z]", "");
     }
 
     private static string FormatarChaveAcesso(string chave)

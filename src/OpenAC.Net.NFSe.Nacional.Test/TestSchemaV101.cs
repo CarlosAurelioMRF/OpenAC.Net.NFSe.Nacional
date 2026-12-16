@@ -36,6 +36,9 @@ public class TestSchemaV101
     private static string CaminhoSchemaDpsProducao =>
         Path.Combine(AppContext.BaseDirectory, "Schemas", VersaoNFSe.Ve101.GetDFeValue(), "Producao", "DPS_v1.01.xsd");
 
+    private static string CaminhoSchemaDpsV102 =>
+        Path.Combine(AppContext.BaseDirectory, "Schemas", VersaoNFSe.Ve102.GetDFeValue(), "DPS_v1.02.xsd");
+
     private static string CaminhoSchemaDpsProducaoRelease2 =>
         Path.Combine(AppContext.BaseDirectory, "Schemas", VersaoNFSe.Ve101.GetDFeValue(), "ProducaoRelease2", "DPS_v1.01.xsd");
 
@@ -264,12 +267,12 @@ public class TestSchemaV101
     }
 
     [Test]
-    public async Task DpsProducao_AntesEAPartirDe07Dez2026_AlternaLayoutAutomaticamente()
+    public async Task DpsProducao_Versao101UsaLayoutAnteriorEVersao102UsaNT009()
     {
-        // 1. Produção antes de 07/12/2026 -> Layout Produção (xDescServ antes de cNBS, sem finNFSe em infDPS, gIBSCBS em trib)
+        // 1. Produção na 1.01 (mesmo depois de 07/12/2026) -> leiaute anterior (xDescServ antes de cNBS, sem finNFSe em infDPS, gIBSCBS em trib)
         var dpsAntes = MontarDps();
         dpsAntes.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
-        dpsAntes.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.FromHours(-3));
+        dpsAntes.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.FromHours(-3));
         dpsAntes.Informacoes.Servico.Informacoes.CodNBS = "101010000";
         dpsAntes.Informacoes.Servico.Informacoes.CodInterno = "INT01";
         dpsAntes.Informacoes.IBSCBS = new RTCInfoIBSCBS
@@ -298,9 +301,9 @@ public class TestSchemaV101
         var validoProducao = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xmlAntes), CaminhoSchemaDpsProducao, out var errosProd, out _);
         await Assert.That(validoProducao).IsTrue().Because(string.Join(" | ", errosProd));
 
-        // 2. Produção a partir de 07/12/2026 -> Releases 1 e 2 (xDescServ no fim de cServ, CST/cClassTrib direto em trib, indDest na raiz).
-        //    finNFSe continua em IBSCBS: o item 2.2 da NT 009 (finNFSe no infDPS) não entrou em produção.
+        // 2. Produção na 1.02 -> NT 009 (xDescServ no fim de cServ, CST/cClassTrib direto em trib, indDest e finNFSe na raiz).
         var dpsDepois = MontarDps();
+        dpsDepois.Versao = VersaoNFSe.Ve102;
         dpsDepois.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
         dpsDepois.Informacoes.DhEmissao = new DateTimeOffset(2026, 12, 7, 0, 0, 0, TimeSpan.FromHours(-3));
         dpsDepois.Informacoes.Servico.Informacoes.CodNBS = "101010000";
@@ -329,12 +332,13 @@ public class TestSchemaV101
         await Assert.That(xmlDepois).DoesNotContain("<gIBSCBS>");
 
         var infDpsDepois = XElement.Parse(xmlDepois).Descendants().Single(e => e.Name.LocalName == "infDPS");
-        await Assert.That(infDpsDepois.Elements().Any(e => e.Name.LocalName == "finNFSe")).IsFalse();
+        await Assert.That(infDpsDepois.Elements().Any(e => e.Name.LocalName == "finNFSe")).IsTrue();
         var ibscbsDepois = infDpsDepois.Elements().Single(e => e.Name.LocalName == "IBSCBS");
-        await Assert.That(ibscbsDepois.Elements().First().Name.LocalName).IsEqualTo("finNFSe");
+        await Assert.That(ibscbsDepois.Elements().Any(e => e.Name.LocalName == "finNFSe")).IsFalse();
+        await Assert.That(XElement.Parse(xmlDepois).Attribute("versao")?.Value).IsEqualTo("1.02");
 
-        var validoProducaoRelease2 = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xmlDepois), CaminhoSchemaDpsProducaoRelease2, out var errosRelease2, out _);
-        await Assert.That(validoProducaoRelease2).IsTrue().Because(string.Join(" | ", errosRelease2));
+        var validoV102 = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xmlDepois), CaminhoSchemaDpsV102, out var errosV102, out _);
+        await Assert.That(validoV102).IsTrue().Because(string.Join(" | ", errosV102));
     }
 
     [Test]
@@ -418,9 +422,10 @@ public class TestSchemaV101
     }
 
     [Test]
-    public async Task OperacaoCondominial_SerializaNaOrdemEValidaNoSchemaHomologacao()
+    public async Task OperacaoCondominial_SerializaNaOrdemEValidaNoSchemaV102()
     {
         var dps = MontarDpsCondominial();
+        dps.Versao = VersaoNFSe.Ve102;
         dps.Informacoes.IBSCBS!.Condominios = new RTCInfoCondominios
         {
             DataVencimentoOriginal = new DateTime(2026, 12, 10),
@@ -467,13 +472,15 @@ public class TestSchemaV101
         };
 
         var xml = XmlSemAssinatura(dps.GetXml());
-        var valido = XmlSchemaValidation.ValidarXml(xml, CaminhoSchemaDps, out var erros, out _);
+        var valido = XmlSchemaValidation.ValidarXml(xml, CaminhoSchemaDpsV102, out var erros, out _);
         await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
 
         var documento = XElement.Parse(xml);
         var grupo = documento.Descendants(documento.Name.Namespace + "condominios").Single();
         await Assert.That(XNode.DeepEquals(grupo, XmlCondominios(documento.Name.Namespace))).IsTrue();
 
+        // Na 1.01 em Produção a Sefin segue no leiaute anterior, sem o grupo condominios.
+        dps.Versao = VersaoNFSe.Ve101;
         dps.Informacoes.TipoAmbiente = DFeTipoAmbiente.Producao;
         await Assert.That(dps.GetXml()).DoesNotContain("<condominios>");
     }
@@ -536,8 +543,8 @@ public class TestSchemaV101
             </gCobranca>
             <gDesconto>
               <tpDesconto>1</tpDesconto>
-              <vDesconto>10.50</vDesconto>
               <xTpDesconto>Desconto no rateio</xTpDesconto>
+              <vDesconto>10.50</vDesconto>
             </gDesconto>
           </condominios>
         </grupo>

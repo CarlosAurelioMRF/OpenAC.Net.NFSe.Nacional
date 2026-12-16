@@ -46,11 +46,11 @@ public sealed partial class InfDps : DFeParentItem<InfDps, Dps>
     #region Constants
 
     /// <summary>
-    /// Data a partir da qual a DPS de Produção usa o leiaute dos Releases 1 e 2 da NT 009 (07/12/2026 pelo
-    /// cronograma). Configurável porque a Sefin Nacional pode implantar os releases em outra data: quem usa a
-    /// biblioteca ajusta o valor na inicialização, sem novo build.
+    /// Data a partir da qual a DPS de Produção na versão 1.01 usa o leiaute dos Releases 1 e 2 da NT 009.
+    /// A Sefin Nacional publicou a NT 009 como versão 1.02 (<see cref="VersaoNFSe.Ve102"/>, endpoints <c>/v2</c>)
+    /// e mantém a 1.01 no leiaute anterior; por isso o padrão é nunca. A versão 1.02 ignora esta data.
     /// </summary>
-    public static DateTime DataUnificacaoLayout101 { get; set; } = new(2026, 12, 7);
+    public static DateTime DataUnificacaoLayout101 { get; set; } = DateTime.MaxValue.Date;
 
     #endregion Constants
 
@@ -81,22 +81,31 @@ public sealed partial class InfDps : DFeParentItem<InfDps, Dps>
     #region Properties
 
     /// <summary>
-    /// Indica se deve utilizar o novo layout 1.01 (Homologação ou Produção a partir de 07/12/2026).
+    /// Indica se deve utilizar o leiaute da NT 009: sempre na versão 1.02; na 1.01, em Homologação ou em Produção
+    /// a partir de <see cref="DataUnificacaoLayout101"/>.
     /// </summary>
     [DFeIgnore]
-    internal bool UsarLayoutNovo101 =>
-        (Parent?.Versao ?? VersaoNFSe.Ve100) == VersaoNFSe.Ve101 &&
-        (TipoAmbiente == DFeTipoAmbiente.Homologacao ||
-         DataEmissaoLayout >= DataUnificacaoLayout101);
+    internal bool UsarLayoutNovo101 => VersaoLayout switch
+    {
+        VersaoNFSe.Ve102 => true,
+        VersaoNFSe.Ve101 => TipoAmbiente == DFeTipoAmbiente.Homologacao ||
+                            DataEmissaoLayout >= DataUnificacaoLayout101,
+        _ => false
+    };
 
     /// <summary>
-    /// Indica se o finNFSe vai na raiz do infDPS (NT 009, item 2.2 - notas de ajuste). O item não entrou nos
-    /// Releases 1 a 4: em Produção o campo continua no grupo IBSCBS; só a Homologação usa a raiz.
+    /// Indica se o finNFSe vai na raiz do infDPS (NT 009, item 2.2). Na versão 1.02 ele está sempre na raiz; na
+    /// 1.01 só a Homologação usa a raiz, e em Produção o campo continua no grupo IBSCBS.
     /// </summary>
     [DFeIgnore]
-    internal bool UsarFinalidadeNFSeInfDps =>
-        (Parent?.Versao ?? VersaoNFSe.Ve100) == VersaoNFSe.Ve101 &&
-        TipoAmbiente == DFeTipoAmbiente.Homologacao;
+    internal bool UsarFinalidadeNFSeInfDps => VersaoLayout switch
+    {
+        VersaoNFSe.Ve102 => true,
+        VersaoNFSe.Ve101 => TipoAmbiente == DFeTipoAmbiente.Homologacao,
+        _ => false
+    };
+
+    private VersaoNFSe VersaoLayout => Parent?.Versao ?? VersaoNFSe.Ve100;
 
     [DFeIgnore]
     internal bool UsarLayoutRelease2 => !UsarLayoutMunicipal && UsarLayoutNovo101;
