@@ -67,17 +67,23 @@ public sealed partial class InformacoesServico : DFeParentItem<InformacoesServic
     /// </summary>
     [DFeElement(TipoCampo.Str, "cNBS", Min = 9, Max = 9, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 4)]
     public string? CodNBS { get; set; }
+
+    /// <summary>
+    /// Código da atividade do Simples Nacional, com 2 dígitos (cAtvSN; NT 009, item 2.4, Release 4). Nulo não é enviado.
+    /// </summary>
+    [DFeElement(TipoCampo.Str, "cAtvSN", Min = 2, Max = 2, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 5)]
+    public string? CodAtividadeSimplesNacional { get; set; }
     
     /// <summary>
     /// Código Interno do Contribuinte (cIntContrib).
     /// </summary>
-    [DFeElement(TipoCampo.Str, "cIntContrib", Min = 1, Max = 20, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 5)]
+    [DFeElement(TipoCampo.Str, "cIntContrib", Min = 1, Max = 20, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 6)]
     public string? CodInterno { get; set; }
 
     /// <summary>
     /// Descrição do serviço (xDescServ).
     /// </summary>
-    [DFeElement(TipoCampo.Str, "xDescServ", Min = 1, Max = 2000, Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 6)]
+    [DFeElement(TipoCampo.Str, "xDescServ", Min = 1, Max = 2000, Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 7)]
     public string Descricao { get; set; } = string.Empty;
 
     internal bool ShouldSerializeDescricaoLayoutAnterior() => !(Parent?.UsarLayoutNovo101 ?? false);
